@@ -1,22 +1,37 @@
 import { useState, useEffect } from "react";
 
+interface Question {
+    id?: number;
+    text: string;
+    opts: string[];
+    right: number;
+}
+
+interface QuizItem {
+    id: number;
+    title: string;
+    questions: Question[];
+}
+
 const API = "http://localhost/quiz-api";
 
 export default function  Quiz() {
-    const [quizzes, setQuizzes] = useState([]);
-    const [view, setView] = useState("list");
-    const [title, setTitle] = useState("");
-    const [qText, setQText] = useState("");
-    const [opts, setOpts] = useState(["", "", "", ""]);
-    const [right, setRight] = useState(0);
-    const [draft, setDraft] = useState([]);
-    const [play, setPlay] = useState(null);
-    const [idx, setIdx] = useState(0);
-    const [score, setScore] = useState(0);
+    const [quizzes, setQuizzes] = useState<QuizItem[]>([]);
+    const [view, setView] = useState<"list" | "create" | "play">("list");
+    const [title, setTitle] = useState<string>("");
+    const [qText, setQText] = useState<string>("");
+    const [opts, setOpts] = useState<string[]>(["", "", "", ""]);
+    const [right, setRight] = useState<number>(0);
+    const [draft, setDraft] = useState<Question[]>([]);
+    const [play, setPlay] = useState<QuizItem | null>(null);
+    const [idx, setIdx] = useState<number>(0);
+    const [score, setScore] = useState<number>(0);
 
     const load = () => {
-        fetch(API + "/get_quizzes.php").then((r) => r.json()) .then((data) =>
-        setQuizzes(data));
+        fetch(API + "/get_quizzes.php").then((r) => r.json()) 
+        .then((data: QuizItem[]) =>
+        setQuizzes(data))
+        .catch((err) => console.error("API error:", err));
     };
 
     useEffect(() => { load(); }, []);
@@ -88,7 +103,7 @@ export default function  Quiz() {
         });
     };
 
-    const delQuiz = (id) => {
+    const delQuiz = (id: number) => {
         fetch(API + "/delete_quiz.php", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -110,7 +125,7 @@ export default function  Quiz() {
     };
 
     //блок старта и проверки ответов
-    const start = (quiz) => {
+    const start = (quiz: QuizItem) => {
         const mixed = [...quiz.questions].sort(() => Math.random() - 0.5);
         setPlay({ ...quiz, questions: mixed });
         setIdx(0);
@@ -118,7 +133,8 @@ export default function  Quiz() {
         setView("play");
     };
 
-    const answer = (i) => {
+    const answer = (i: number) => {
+        if (!play) return;
         const q = play.questions[idx];
         fetch(API + "/check_answer.php", {
             method: "POST",
